@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>WTP 3D - Utility dan WWT</title>
+<style>
+:root{--blue:#0b5fd1;--blue-d:#084aa6;--blue-l:#e6f1ff;--ink:#12315c;--mute:#5f7799;--line:#c9defa;--ok:#12a150;--ok-l:#e3f7ec;--bad:#e03131;--off:#8a97ab;--off-l:#eef1f6}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:#dcecff}
+#gl{position:fixed;inset:0}
+#gl canvas{display:block;touch-action:none}
+.glass{background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px)}
+.top{position:fixed;left:12px;right:12px;top:10px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.top>*{pointer-events:auto}
+.ttl{padding:8px 14px}.ttl b{display:block;font-size:15px;color:var(--blue-d)}.ttl span{font-size:12px;color:var(--mute);font-weight:600}
+.bar{display:flex;gap:10px;align-items:center;background:var(--blue);color:#fff;border-radius:10px;padding:7px 12px;font-size:12px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;background:#aab;vertical-align:middle}
+.dot.on{background:#5cff9d;box-shadow:0 0 8px #5cff9d}.dot.err{background:#ff6b6b}.dot.demo{background:#ffd166}
+.seg{display:inline-flex;background:rgba(255,255,255,.2);border-radius:8px;padding:2px}
+.seg button,.ib{all:unset;cursor:pointer}
+.seg button{padding:4px 11px;border-radius:6px;font-size:12px;font-weight:700;color:#fff}.seg button.on{background:#fff;color:var(--blue-d)}
+.ib{background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700}
+#demobar{display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#ffd166;color:#5a4300;padding:6px 14px;border-radius:8px;font-weight:700;font-size:12px;white-space:nowrap}
+.cams{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;padding:6px}
+.cams button{all:unset;cursor:pointer;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:700;color:var(--blue-d);background:var(--blue-l)}
+.cams button:hover{background:#cfe3ff}
+.list{position:fixed;right:12px;top:100px;width:230px;padding:10px;max-height:calc(100% - 190px);overflow:auto}
+.list h4{font-size:12px;color:var(--mute);margin-bottom:6px;letter-spacing:.4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600}
+.row:hover{background:var(--blue-l)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:700;font-size:11px;margin-left:3px}
+.pill.run,.pill.aman{background:var(--ok-l);color:var(--ok)}.pill.stop,.pill.na{background:var(--off-l);color:var(--off)}.pill.trip{background:var(--bad);color:#fff}
+.info{position:fixed;left:12px;bottom:14px;padding:12px 14px;min-width:210px;display:none}
+.info b{font-size:14px;color:var(--blue-d)}.info div{font-size:13px;margin-top:6px}
+.info button{all:unset;cursor:pointer;float:right;color:var(--mute);font-size:16px}
+.hint{position:fixed;left:12px;top:64px;font-size:11px;color:var(--mute);padding:5px 10px}
+dialog{border:0;border-radius:14px;padding:18px;width:min(380px,92vw);color:var(--ink)}
+dialog::backdrop{background:rgba(10,30,70,.35)}
+dialog label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+dialog input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.btn{all:unset;cursor:pointer;background:var(--blue);color:#fff;padding:8px 16px;border-radius:8px;font-weight:600;font-size:13px;margin:14px 8px 0 0}.btn.g{background:var(--off)}
+#err{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:30px;font-size:15px;line-height:1.6}
+@media(max-width:760px){.list{display:none}.ttl span{display:none}.cams{width:calc(100% - 24px);justify-content:center;flex-wrap:wrap}.hint{display:none}.top{flex-direction:column}.info{bottom:70px}}
+</style>
+</head>
+<body>
+<div id="gl"></div>
+<div id="err"><div class="glass" style="padding:24px;max-width:480px"><b>Tampilan 3D tidak bisa dimuat.</b><br>Pustaka 3D (Three.js) perlu internet, atau perangkat ini tidak mendukung WebGL.<br><br><a href="monitoring-utility.html">Buka tampilan 2D</a></div></div>
+
+<div class="top">
+  <div class="glass ttl"><b>Water Treatment Plant · Utility &amp; WWT 3D</b><span>PT Indofood Fortuna Makmur</span></div>
+  <div class="bar"><span><span class="dot" id="cdot"></span><span id="ctext">Memulai…</span></span>
+    <span class="seg" id="seg"><button data-m="demo">DEMO</button><button data-m="live">LIVE</button></span>
+    <button class="ib" id="gear">⚙ IP</button><a class="ib" href="monitoring-utility.html" style="text-decoration:none">2D</a></div>
+</div>
+<div id="demobar">⚠ MODE DEMO: data SIMULASI, bukan dari ESP32</div>
+<div class="glass hint">Geser: putar · Cubit/scroll: zoom · Klik kanan / 2 jari: geser · Ketuk pompa: detail</div>
+
+<div class="glass list"><h4>STATUS POMPA</h4><div id="plist"></div></div>
+<div class="glass info" id="info"><button id="iclose">✕</button><b id="iname"></b><div>STATUS: <span id="ist"></span></div><div>SISTEM: <span id="isy"></span></div></div>
+<div class="glass cams"><button data-c="all">Semua</button><button data-c="sumur">Sumur</button><button data-c="dist">Distribusi</button><button data-c="uv">WTP UV</button><button data-c="wwt1">WWT 1</button><button data-c="wwt2">WWT 2</button></div>
+
+<dialog id="dlg"><b>Koneksi ESP32</b>
+  <label>IP ESP32 Utility (lihat di LCD baris 1)</label><input id="s-ip" placeholder="contoh: 192.168.1.20">
+  <label>IP ESP32 WWT (lihat di LCD baris 1)</label><input id="s-ipw" placeholder="contoh: 192.168.1.21">
+  <p style="font-size:12px;color:var(--mute);margin-top:8px">Pengaturan ini terpisah dari halaman 2D jika browser tidak membagikan penyimpanannya.</p>
+  <button class="btn" id="s-save">Simpan</button><button class="btn g" id="s-cancel">Tutup</button></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const KEYS=["SUM1","SUM2","SUM3","SUM4","DIS1","DIS2","UV1","UV2","INF1","INF2","PIT1","PIT2","SEC1","SEC2"];
+const UTL_KEYS=KEYS.slice(0,8),WWT_KEYS=KEYS.slice(8);
+const NAMES={SUM1:"Sumur 1",SUM2:"Sumur 2",SUM3:"Sumur 3",SUM4:"Sumur 4",DIS1:"Pompa A Distribusi",DIS2:"Pompa B Distribusi",UV1:"Pompa WTP UV 1",UV2:"Pompa WTP UV 2",INF1:"Pompa INF1",INF2:"Pompa INF2",PIT1:"Pompa PIT 1",PIT2:"Pompa PIT 2",SEC1:"Pompa SEC1",SEC2:"Pompa SEC2"};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cfg=Object.assign({mode:"live",ip:"",ipWwt:"",interval:1},store.get("cfg",{}));
+const state={};KEYS.forEach(k=>state[k]={run:0,trip:0,known:false});
+const on=k=>state[k].known&&state[k].run&&!state[k].trip;
+
+/* =================== SCENE =================== */
+let scene,camera,renderer,pumps={},flows=[],selRing=null,selected=null;
+const cam={az:.4,pol:1.0,r:52,t:null};let goal=null;
+const clock0=performance.now();
+
+function init(){
+  if(typeof THREE==="undefined")throw new Error("THREE tidak ada");
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  cam.t=V(5.5,1,-9);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xdcecff);scene.fog=new THREE.Fog(0xdcecff,90,240);
+  camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,500);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  $("#gl").appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x9db7d8,.85));
+  const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(20,45,15);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-50;sc.right=50;sc.top=50;sc.bottom=-50;sc.near=1;sc.far=140;
+  scene.add(sun);
+
+  /* ---------- materials ---------- */
+  const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.1},o));
+  const M={concrete:mat(0xb9bcc2,{roughness:.95}),dark:mat(0x2b3a52,{roughness:.7}),steel:mat(0xcfd6e0,{metalness:.7,roughness:.3}),
+    pipe:mat(0x1f7bff,{metalness:.3,roughness:.35}),tank:mat(0xf1f5fa,{metalness:.35,roughness:.4}),water:mat(0x4aa3ff,{transparent:true,opacity:.75,roughness:.2}),
+    cab:mat(0xaeb8c6,{metalness:.4,roughness:.5}),blue:mat(0x0b5fd1)};
+  const add=(parent,mesh,x=0,y=0,z=0)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh};
+  const box=(p,w,h,d,m,x,y,z)=>add(p,new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m),x,y,z);
+  const cyl=(p,rt,rb,h,m,x,y,z,seg=32)=>add(p,new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m),x,y,z);
+  const cylX=(p,r,len,m,x,y,z)=>{const c=cyl(p,r,r,len,m,x,y,z);c.rotation.z=Math.PI/2;return c};
+
+  /* ---------- labels ---------- */
+  const rr=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  const sprite=(w,h,cw,ch)=>{const c=document.createElement("canvas");c.width=cw;c.height=ch;const tex=new THREE.CanvasTexture(c);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));sp.scale.set(w,h,1);sp.renderOrder=10;sp.userData.cv=c;sp.userData.tex=tex;sp.userData.last="";return sp};
+  const textSprite=(text,x,y,z,o={})=>{const w=o.w||4,h=o.h||.8,fs=o.fs||38;const sp=sprite(w,h,Math.round(w*80),Math.round(h*80));
+    const c=sp.userData.cv,g=c.getContext("2d");rr(g,3,3,c.width-6,c.height-6,18);g.fillStyle=o.bg||"#0b5fd1";g.fill();
+    g.fillStyle=o.fg||"#fff";g.font="bold "+fs+"px Segoe UI,Arial,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(text,c.width/2,c.height/2+2);
+    sp.userData.tex.needsUpdate=true;sp.position.set(x,y,z);scene.add(sp);return sp};
+  const statusLabel=()=>sprite(3.2,1.1,320,110);
+  const drawStatus=(sp,name,status,color)=>{const key=name+"|"+status+"|"+color;if(sp.userData.last===key)return;sp.userData.last=key;
+    const c=sp.userData.cv,g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);rr(g,6,6,308,98,16);g.fillStyle="rgba(255,255,255,.93)";g.fill();g.strokeStyle="#c9defa";g.lineWidth=3;g.stroke();
+    g.textAlign="center";g.textBaseline="middle";g.fillStyle="#12315c";g.font="bold 30px Segoe UI,Arial,sans-serif";g.fillText(name,160,40);
+    g.fillStyle=color;g.font="bold 26px Segoe UI,Arial,sans-serif";g.fillText(status,160,78);sp.userData.tex.needsUpdate=true};
+  window._drawStatus=drawStatus;
+
+  /* ---------- ground + pads ---------- */
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,240),mat(0xcfe0f4,{roughness:1,metalness:0}));ground.rotation.x=-Math.PI/2;ground.position.y=-.1;ground.receiveShadow=true;scene.add(ground);
+  const pad=(cx,cz,w,d,c)=>{const b=box(scene,w,.12,d,mat(c,{roughness:.9,metalness:0}),cx,0,cz);b.castShadow=false};
+  pad(-4.75,-3,13.8,6.6,0xe3f0ff);pad(10.75,-3,15.5,8.6,0xdff4ea);pad(1.5,9,22,7.4,0xebe9fb);
+  textSprite("1. AREA SUMUR",-10.4,.5,-6.8,{w:4.2,h:.8,bg:"#0b5fd1"});
+  textSprite("2. TANKI DISTRIBUSI",4.8,.5,-6.8,{w:5,h:.8,bg:"#12896b"});
+  textSprite("3. AREA WTP UV",-9.2,.5,5.9,{w:4.2,h:.8,bg:"#4b45a8"});
+
+  /* ---------- pipes with flow particles ---------- */
+  function pipe(pts,r,activeFn){
+    const grp=new THREE.Group();scene.add(grp);const cum=[0];
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1],d=b.clone().sub(a),len=d.length();cum.push(cum[i]+len);
+      const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,14),M.pipe);m.position.copy(a).addScaledVector(d,.5);
+      m.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());m.castShadow=true;grp.add(m);
+    }
+    pts.forEach(p=>{const s=new THREE.Mesh(new THREE.SphereGeometry(r*1.02,12,10),M.pipe);s.position.copy(p);grp.add(s)});
+    const total=cum[cum.length-1],n=Math.max(3,Math.round(total/1.1)),parts=[];
+    const pm=new THREE.MeshBasicMaterial({color:0xcfe8ff});
+    for(let i=0;i<n;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(r*.8,8,6),pm);s.visible=false;scene.add(s);parts.push(s)}
+    flows.push({pts,cum,total,parts,active:activeFn});
+  }
+  const posOn=(f,u)=>{let d=u*f.total,i=0;while(i<f.cum.length-2&&d>f.cum[i+1])i++;const t=(d-f.cum[i])/((f.cum[i+1]-f.cum[i])||1);return f.pts[i].clone().lerp(f.pts[i+1],t)};
+  window._posOn=posOn;
+
+  /* ---------- pump registry ---------- */
+  function register(key,group,motorMat,extra){
+    const lampMat=mat(0x666666,{emissive:0x000000});const lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,14,12),lampMat);
+    group.add(lamp);const label=statusLabel();group.add(label);
+    pumps[key]=Object.assign({group,motorMat,lampMat,lamp,label,fan:null,leds:null},extra||{});
+    group.traverse(o=>{o.userData.key=key});
+    return pumps[key];
+  }
+
+  /* ---------- SUMUR ---------- */
+  const sx=[-10,-6.6,-3.2,.2],sz=-3;
+  function buildSumur(i){
+    const key="SUM"+(i+1),x=sx[i],g=new THREE.Group();g.position.set(x,0,sz);scene.add(g);
+    box(g,2.4,1.2,.3,M.concrete,0,.6,-1.05);box(g,2.4,1.2,.3,M.concrete,0,.6,1.05);box(g,.3,1.2,1.8,M.concrete,-1.05,.6,0);box(g,.3,1.2,1.8,M.concrete,1.05,.6,0);
+    const w=cyl(g,.9,.9,.05,M.water,0,.45,0);w.castShadow=false;
+    const motorMat=mat(0x1f7bff,{metalness:.5,roughness:.35});
+    cyl(g,.34,.34,1.2,motorMat,0,.85,0);
+    for(let k=0;k<4;k++)cyl(g,.37,.37,.05,M.steel,0,.45+k*.28,0);
+    cyl(g,.2,.34,.25,M.steel,0,1.55,0);cyl(g,.3,.3,.2,M.dark,0,.2,0);
+    // panel control
+    const pg=new THREE.Group();pg.position.set(1.75,0,0);g.add(pg);
+    box(pg,.62,1.3,.4,M.cab,0,.65,0);box(pg,.5,.5,.02,M.dark,0,.95,.21);
+    const mk=c=>mat(c,{emissive:0x000000});const gm=mk(0x16a34a),rm=mk(0xdc2626);
+    [[gm,-.12],[rm,.12]].forEach(([m,dx])=>{const l=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),m);l.position.set(dx,.55,.22);pg.add(l)});
+    const p=register(key,g,motorMat,{leds:{gm,rm},kind:"well"});
+    p.lamp.position.set(0,2.05,0);p.label.position.set(0,3.4,0);
+    p.focus=V(x,1,sz);
+    pipe([V(x,1.65,sz),V(x,2.4,sz)],.11,()=>on(key));
+  }
+  [0,1,2,3].forEach(buildSumur);
+  pipe([V(-10,2.4,sz),V(3.6,2.4,sz)],.16,()=>on("SUM1")||on("SUM2")||on("SUM3")||on("SUM4"));
+
+  /* ---------- TANK builder ---------- */
+  function tank(x,z,r,h,railing){
+    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    cyl(g,r+.3,r+.3,.2,M.concrete,0,.1,0,48);cyl(g,r,r,h,M.tank,0,.2+h/2,0,48);
+    const band=cyl(g,r+.01,r+.01,.6,M.water,0,.5,0,48);band.castShadow=false;
+    cyl(g,r+.05,r+.05,.08,M.steel,0,.2+h,0,48);
+    if(railing){for(let i=0;i<24;i++){const a=i/24*Math.PI*2;cyl(g,.03,.03,.55,M.blue,Math.cos(a)*(r-.1),.2+h+.3,Math.sin(a)*(r-.1),6)}
+      const t=new THREE.Mesh(new THREE.TorusGeometry(r-.1,.035,8,48),M.blue);t.rotation.x=Math.PI/2;t.position.y=.2+h+.55;g.add(t)}
+    return g;
+  }
+  tank(6,sz,2.4,5,true);textSprite("TANKI DISTRIBUSI",6,6.6,sz,{w:4.8,h:.8});
+  const dropMat=new THREE.MeshBasicMaterial({color:0x1478ff});
+
+  /* ---------- horizontal pump ---------- */
+  function buildHPump(key,x,z){
+    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    box(g,3.6,.14,1.1,M.dark,.9,.07,0);
+    cylX(g,.55,.6,M.steel,0,.75,0);cylX(g,.3,.25,M.steel,-.4,.75,0);cyl(g,.16,.16,.6,M.steel,0,1.3,0);cyl(g,.24,.24,.08,M.steel,0,1.62,0);
+    cylX(g,.15,.4,M.dark,.5,.75,0);
+    const motorMat=mat(0x1f7bff,{metalness:.5,roughness:.35});
+    cylX(g,.45,1.4,motorMat,1.35,.75,0);
+    for(let i=0;i<5;i++)cylX(g,.48,.06,M.steel,.85+i*.25,.75,0);
+    box(g,.4,.3,.4,M.dark,1.3,1.3,0);
+    const fan=new THREE.Group();fan.position.set(2.2,.75,0);g.add(fan);
+    cylX(fan,.1,.12,M.dark,0,0,0);
+    for(let b=0;b<4;b++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.04,.62,.14),M.steel);bl.rotation.x=b*Math.PI/2;bl.position.set(0,0,0);fan.add(bl)}
+    const p=register(key,g,motorMat,{fan,kind:"pump"});
+    p.lamp.position.set(1.3,1.7,0);p.label.position.set(.9,3.3,0);p.focus=V(x+.9,1,z);
+    return p;
+  }
+
+  /* ---------- DISTRIBUSI ---------- */
+  const zA=-5.2,zB=-.8,pxD=10.5;
+  buildHPump("DIS1",pxD,zA);buildHPump("DIS2",pxD,zB);
+  pipe([V(8.4,.75,sz),V(9.2,.75,sz),V(9.2,.75,zA),V(pxD-.5,.75,zA)],.15,()=>on("DIS1"));
+  pipe([V(8.4,.75,sz),V(9.2,.75,sz),V(9.2,.75,zB),V(pxD-.5,.75,zB)],.15,()=>on("DIS2"));
+  pipe([V(pxD,1.65,zA),V(pxD,2,zA),V(14.2,2,zA)],.15,()=>on("DIS1"));
+  pipe([V(pxD,1.65,zB),V(pxD,2,zB),V(14.2,2,zB)],.15,()=>on("DIS2"));
+  pipe([V(14.2,2,-5.8),V(14.2,2,-.2)],.15,()=>on("DIS1")||on("DIS2"));
+  [[-5.8,"OFFICE"],[-3,"PRODUKSI"],[-.2,"WWT"]].forEach(([z,t])=>{
+    pipe([V(14.2,2,z),V(16.5,2,z)],.15,()=>on("DIS1")||on("DIS2"));
+    textSprite("➜ "+t,17.9,2,z,{w:2.8,h:.7,fs:34});
+  });
+
+  /* ---------- WTP UV ---------- */
+  tank(-6,9,1.9,3.6,true);textSprite("TANKI WTP UV",-6,5.2,9,{w:4,h:.8,bg:"#4b45a8"});
+  textSprite("Input dari Sumur 2",-10.2,1.6,9,{w:3.6,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:32});
+  pipe([V(-9,.75,9),V(-7.9,.75,9)],.15,()=>on("SUM2"));
+  const pxU=-1.2,zU1=7.6,zU2=10.4;
+  buildHPump("UV1",pxU,zU1);buildHPump("UV2",pxU,zU2);
+  pipe([V(-4.1,.75,9),V(-3.2,.75,9),V(-3.2,.75,zU1),V(pxU-.5,.75,zU1)],.15,()=>on("UV1"));
+  pipe([V(-4.1,.75,9),V(-3.2,.75,9),V(-3.2,.75,zU2),V(pxU-.5,.75,zU2)],.15,()=>on("UV2"));
+  pipe([V(pxU,1.65,zU1),V(pxU,2,zU1),V(3.4,2,zU1)],.15,()=>on("UV1"));
+  pipe([V(pxU,1.65,zU2),V(pxU,2,zU2),V(3.4,2,zU2)],.15,()=>on("UV2"));
+  pipe([V(3.4,2,zU1),V(3.4,2,zU2)],.15,()=>on("UV1")||on("UV2"));
+  pipe([V(3.4,2,9),V(5.2,2,9)],.15,()=>on("UV1")||on("UV2"));
+  // filter UV
+  const fg=new THREE.Group();fg.position.set(6,0,9);scene.add(fg);
+  cyl(fg,.9,.9,.15,M.concrete,0,.08,0);cyl(fg,.75,.75,2.4,M.steel,0,1.35,0);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.75,24,12,0,Math.PI*2,0,Math.PI/2),M.steel);dome.position.y=2.55;dome.castShadow=true;fg.add(dome);
+  const uvMat=mat(0x6c63ff,{emissive:0x000000,roughness:.3});box(fg,.5,1.4,.06,uvMat,0,1.4,.76);
+  [0,1,2].forEach(i=>{const a=i*Math.PI*2/3;cyl(fg,.05,.05,.25,M.dark,Math.cos(a)*.6,.2,Math.sin(a)*.6,8)});
+  textSprite("FILTER UV",6,4.1,9,{w:2.8,h:.7,bg:"#4b45a8",fs:34});
+  window._uvMat=uvMat;
+  pipe([V(6.75,1,9),V(9,1,9),V(9,1,7.4),V(11,1,7.4)],.15,()=>on("UV1")||on("UV2"));
+  pipe([V(9,1,9),V(9,1,10.6),V(11,1,10.6)],.15,()=>on("UV1")||on("UV2"));
+  textSprite("➜ LINE TEMPE",12.7,1,7.4,{w:3.4,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:32});
+  textSprite("➜ LINE PUFF",12.7,1,10.6,{w:3.4,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:32});
+
+
+  /* ---------- WWT ---------- */
+  const Z1=-28,ZC=-21.5,Z2=-16;
+  const inf=()=>on("INF1")||on("INF2"),pit=()=>on("PIT1")||on("PIT2"),sec=()=>on("SEC1")||on("SEC2");
+  pad(5.5,-27,40,9,0xe3f0ff);pad(4,-14.75,31,12.7,0xdff4ea);
+  textSprite("AREA WWT · 1. INFLUENT TO EQUALIZATION",-5.5,.5,-31.8,{w:9.6,h:.8,bg:"#0b5fd1",fs:28});
+  textSprite("AREA WWT · 2. BIOLOGICAL TREATMENT & CLARIFICATION",-4.6,.5,-20.4,{w:12,h:.8,bg:"#12896b",fs:28});
+  function basin(cx,cz,w,d,h){const g=new THREE.Group();g.position.set(cx,0,cz);scene.add(g);
+    box(g,w,.1,d,M.concrete,0,.05,0);box(g,w,h,.3,M.concrete,0,h/2,-d/2+.15);box(g,w,h,.3,M.concrete,0,h/2,d/2-.15);
+    box(g,.3,h,d-.6,M.concrete,-w/2+.15,h/2,0);box(g,.3,h,d-.6,M.concrete,w/2-.15,h/2,0);
+    const wt=box(g,w-.6,.06,d-.6,M.water,0,h*.7,0);wt.castShadow=false;return g}
+  // 1. influent -> equalization
+  textSprite("Input dari Produksi",-14.8,1.7,Z1,{w:3.8,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  pipe([V(-13,.75,Z1),V(-11.1,.75,Z1)],.15,inf);
+  basin(-9,Z1,4.2,3.2,1.5);textSprite("BAK INFLUENT",-9,2.8,Z1,{w:3.4,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  const pc=new THREE.Group();pc.position.set(-9,0,Z1-2.5);scene.add(pc);box(pc,.7,1.3,.4,M.cab,0,.65,0);box(pc,.5,.5,.02,M.dark,0,.95,.21);textSprite("Panel Control",-9,2.1,Z1-2.5,{w:2.4,h:.6,bg:"#e6f1ff",fg:"#12315c",fs:26});
+  const iA=Z1-1.6,iB=Z1+1.6;
+  buildHPump("INF1",-3.8,iA);buildHPump("INF2",-3.8,iB);
+  [[ "INF1",iA],["INF2",iB]].forEach(([k,z])=>{
+    pipe([V(-6.9,.75,Z1),V(-6.1,.75,Z1),V(-6.1,.75,z),V(-4.3,.75,z)],.15,()=>on(k));
+    pipe([V(-3.8,1.65,z),V(-3.8,2,z),V(-.6,2,z)],.15,()=>on(k))});
+  pipe([V(-.6,2,iA),V(-.6,2,iB)],.15,inf);pipe([V(-.6,2,Z1),V(1.5,2,Z1)],.15,inf);
+  // rotary screen
+  const rg=new THREE.Group();rg.position.set(3,1.7,Z1);scene.add(rg);cylX(rg,.9,3,M.steel,0,0,0);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,sl=new THREE.Mesh(new THREE.BoxGeometry(3.02,.05,.14),M.dark);sl.position.set(0,Math.sin(a)*.92,Math.cos(a)*.92);sl.rotation.x=-a;rg.add(sl)}
+  const rl=new THREE.Group();rl.position.set(3,0,Z1);scene.add(rl);box(rl,.2,.8,1.6,M.dark,-1.1,.4,0);box(rl,.2,.8,1.6,M.dark,1.1,.4,0);
+  window._rotary=rg;textSprite("ROTARY SCREEN",3,3.7,Z1,{w:3.6,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  pipe([V(4.5,1.2,Z1),V(5.6,1.2,Z1)],.15,inf);
+  tank(7.5,Z1,1.9,4.5,true);textSprite("PRIMARY TANK",7.5,6.1,Z1,{w:3.6,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  pipe([V(9.4,.9,Z1),V(10.5,.9,Z1)],.15,inf);
+  basin(12,Z1,3,4.2,1.8);textSprite("PUMP PIT TANK",12,3,Z1,{w:3.6,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  const pA=Z1-1.6,pB=Z1+1.6;
+  buildHPump("PIT1",15.5,pA);buildHPump("PIT2",15.5,pB);
+  [["PIT1",pA],["PIT2",pB]].forEach(([k,z])=>{
+    pipe([V(13.5,.75,Z1),V(14.2,.75,Z1),V(14.2,.75,z),V(15,.75,z)],.15,()=>on(k));
+    pipe([V(15.5,1.65,z),V(15.5,2,z),V(18.7,2,z)],.15,()=>on(k))});
+  pipe([V(18.7,2,pA),V(18.7,2,pB)],.15,pit);pipe([V(18.7,2,Z1),V(22,2,Z1),V(22,1.2,Z1)],.15,pit);
+  basin(22,Z1,4.2,3.2,1.5);textSprite("BAK EKUALISASI",22,2.9,Z1,{w:3.6,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  // link equalization -> aeration
+  pipe([V(22,.7,Z1+1.5),V(22,.7,ZC),V(-10.8,.7,ZC),V(-10.8,.7,Z2),V(-9.8,.7,Z2)],.15,pit);
+  // 2. biological
+  basin(-5,Z2,10,5,1.6);textSprite("BAK AERASI",-5,2.9,Z2,{w:3.2,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  pipe([V(-.2,1,Z2),V(1,1,Z2),V(1,3,Z2),V(4.7,3,Z2)],.15,pit);
+  const sg=new THREE.Group();sg.position.set(7,0,Z2);scene.add(sg);
+  cyl(sg,2.3,2.3,1.2,M.steel,0,3,0,48);cyl(sg,2.3,.35,1.5,M.steel,0,1.65,0,48);
+  const sw=cyl(sg,2.1,2.1,.05,M.water,0,3.58,0,48);sw.castShadow=false;
+  [30,150,270].forEach(d=>{const a=d*Math.PI/180;cyl(sg,.07,.07,.9,M.dark,Math.cos(a)*1.6,.45,Math.sin(a)*1.6,8)});
+  const sr=new THREE.Mesh(new THREE.TorusGeometry(2.3,.04,8,48),M.blue);sr.rotation.x=Math.PI/2;sr.position.y=3.95;sg.add(sr);
+  textSprite("SECONDARY TANK",7,5.1,Z2,{w:3.8,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  pipe([V(9.3,3,Z2),V(10.4,3,Z2),V(10.4,2,Z2),V(11.4,2,Z2)],.15,pit);
+  tank(12.5,Z2,1.1,2.6,false);textSprite("EFFLUENT TANK",12.5,4.4,Z2,{w:3.6,h:.7,bg:"#e6f1ff",fg:"#12315c",fs:30});
+  pipe([V(13.6,.9,Z2),V(16,.9,Z2)],.15,pit);
+  const kg=new THREE.Group();kg.position.set(17.2,0,Z2);scene.add(kg);box(kg,2.2,1,1.6,M.blue,0,.5,0);
+  textSprite("KALI",17.2,2,Z2,{w:1.8,h:.7,bg:"#0b5fd1",fs:36});textSprite("Menuju Kali",17.2,3,Z2,{w:3,h:.6,bg:"#e6f1ff",fg:"#12315c",fs:26});
+  // RAS pumps + recycle
+  const rA=-12.2,rB=-10.2;
+  buildHPump("SEC1",1.5,rA);buildHPump("SEC2",1.5,rB);
+  pipe([V(7,.9,Z2),V(7,.75,-14.4),V(.4,.75,-14.4),V(.4,.75,rA),V(1,.75,rA)],.15,()=>on("SEC1"));
+  pipe([V(7,.9,Z2),V(7,.75,-14.4),V(.4,.75,-14.4),V(.4,.75,rB),V(1,.75,rB)],.15,()=>on("SEC2"));
+  [["SEC1",rA],["SEC2",rB]].forEach(([k,z])=>pipe([V(1.5,1.65,z),V(1.5,2,z),V(4.9,2,z)],.15,()=>on(k)));
+  pipe([V(4.9,2,rA),V(4.9,2,rB)],.15,sec);
+  pipe([V(4.9,2,-11.2),V(4.9,2,-9),V(-5,2,-9),V(-5,1.3,-13.2)],.15,sec);
+  textSprite("RAS recycle",-1,2.9,-9,{w:3,h:.65,bg:"#e6f1ff",fg:"#12315c",fs:28});
+
+  /* ---------- selection ring ---------- */
+  selRing=new THREE.Mesh(new THREE.TorusGeometry(1.5,.07,8,40),new THREE.MeshBasicMaterial({color:0xffb703}));
+  selRing.rotation.x=Math.PI/2;selRing.visible=false;selRing.position.y=.05;scene.add(selRing);
+
+  /* ---------- camera + input ---------- */
+  setupInput(V);
+  addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  updCam();
+  (function loop(){requestAnimationFrame(loop);frame()})();
+}
+
+/* =================== CAMERA / INPUT =================== */
+const PRESETS={all:{t:[5.5,1,-9],r:52,az:.4,pol:1.0},wwt1:{t:[8,1.5,-27],r:28,az:.15,pol:1.0},wwt2:{t:[3,1.5,-14],r:24,az:.2,pol:1.0},sumur:{t:[-4.5,1.5,-3],r:14,az:.3,pol:1.05},dist:{t:[11,1.5,-3],r:16,az:.5,pol:1.0},uv:{t:[3,1.2,9],r:16,az:.4,pol:1.0}};
+function updCam(){const s=Math.sin(cam.pol),c=Math.cos(cam.pol);
+  camera.position.set(cam.t.x+cam.r*s*Math.sin(cam.az),cam.t.y+cam.r*c,cam.t.z+cam.r*s*Math.cos(cam.az));camera.lookAt(cam.t)}
+function flyTo(p){goal={t:p.t,r:p.r,az:p.az,pol:p.pol}}
+function setupInput(V){
+  const el=renderer.domElement,ptrs=new Map();let down=null;
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+  el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});goal=null;
+    down={x:e.clientX,y:e.clientY,t:performance.now(),moved:0,n:ptrs.size}});
+  el.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(down)down.moved+=Math.abs(dx)+Math.abs(dy);
+    if(ptrs.size===1){
+      if(e.buttons&2||e.shiftKey)pan(dx,dy);else{cam.az-=dx*.006;cam.pol=Math.min(1.5,Math.max(.15,cam.pol-dy*.006))}
+    }else if(ptrs.size===2){
+      const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
+      const d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);
+      if(d1>0&&d0>0)cam.r=Math.min(90,Math.max(4,cam.r*d0/d1));pan(dx/2,dy/2);
+    }
+    p.x=e.clientX;p.y=e.clientY;updCam()});
+  const up=e=>{const was=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);
+    if(was&&down&&down.n===1&&down.moved<8&&performance.now()-down.t<600&&e.type==="pointerup")pick(e.clientX,e.clientY);if(ptrs.size===0)down=null};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  el.addEventListener("wheel",e=>{e.preventDefault();goal=null;cam.r=Math.min(90,Math.max(4,cam.r*Math.exp(e.deltaY*.001)));updCam()},{passive:false});
+  function pan(dx,dy){const k=cam.r*.0016,rx=Math.cos(cam.az),rz=-Math.sin(cam.az),fx=-Math.sin(cam.az),fz=-Math.cos(cam.az);
+    cam.t.x+=-rx*dx*k-fx*dy*k;cam.t.z+=-rz*dx*k-fz*dy*k}
+  const ray=new THREE.Raycaster(),m2=new THREE.Vector2();
+  function pick(cx,cy){m2.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(m2,camera);
+    const hits=ray.intersectObjects(scene.children,true);
+    for(const h of hits){let o=h.object;while(o&&!(o.userData&&o.userData.key))o=o.parent;if(o){select(o.userData.key);return}}
+    select(null)}
+}
+function select(k){selected=k;const info=$("#info");
+  if(!k){info.style.display="none";if(selRing)selRing.visible=false;return}
+  info.style.display="block";const p=pumps[k];if(selRing&&p){selRing.position.x=p.focus.x;selRing.position.z=p.focus.z;selRing.visible=true}
+  refreshInfo()}
+function refreshInfo(){if(!selected)return;const s=state[selected];$("#iname").textContent=NAMES[selected];$("#ist").innerHTML=pillStatus(s);$("#isy").innerHTML=pillSys(s)}
+
+/* =================== FRAME =================== */
+let lastT=performance.now();
+function frame(){
+  const now=performance.now(),dt=Math.min(.05,(now-lastT)/1000),tt=(now-clock0)/1000;lastT=now;
+  if(goal){const k=.08;cam.t.x+=(goal.t[0]-cam.t.x)*k;cam.t.y+=(goal.t[1]-cam.t.y)*k;cam.t.z+=(goal.t[2]-cam.t.z)*k;
+    cam.r+=(goal.r-cam.r)*k;cam.az+=(goal.az-cam.az)*k;cam.pol+=(goal.pol-cam.pol)*k;
+    if(Math.abs(goal.r-cam.r)<.05&&Math.abs(goal.t[0]-cam.t.x)<.05&&Math.abs(goal.az-cam.az)<.01)goal=null;updCam()}
+  for(const k of KEYS){const p=pumps[k],s=state[k];if(!p)continue;
+    const running=s.known&&s.run&&!s.trip;
+    if(p.fan&&running)p.fan.rotation.x+=dt*22;
+    if(s.known&&s.trip){const b=.35+.35*Math.sin(tt*8);p.motorMat.emissive.setRGB(b,0,0);p.lampMat.emissive.setRGB(b*1.4,0,0)}
+  }
+  if(window._rotary&&(on("INF1")||on("INF2")))window._rotary.rotation.x+=dt*1.4;
+  for(const f of flows){const a=f.active();for(let i=0;i<f.parts.length;i++){const m=f.parts[i];m.visible=!!a;if(a){const u=((i/f.parts.length)+tt*.12)%1;m.position.copy(window._posOn(f,u))}}}
+  if(window._uvMat){const u=on("UV1")||on("UV2");window._uvMat.emissive.setRGB(u?.35+.15*Math.sin(tt*4):0,u?.3:0,u?1:0)}
+  renderer.render(scene,camera);
+}
+function applyVisual(k){
+  const p=pumps[k],s=state[k];if(!p)return;
+  let col=0x9aa7bb,lamp=0x666666,txt="-",tc="#8a97ab";
+  if(s.known){
+    if(s.trip){col=0xe03131;lamp=0xe03131;txt="TRIP";tc="#e03131"}
+    else if(s.run){col=0x1f7bff;lamp=0x16a34a;txt="RUN · AMAN";tc="#12a150"}
+    else{col=0x8a97ab;lamp=0x8a97ab;txt="STOP · AMAN";tc="#8a97ab"}
+  }
+  p.motorMat.color.setHex(col);
+  if(!(s.known&&s.trip)){p.motorMat.emissive.setRGB(0,0,0);p.lampMat.emissive.setHex(s.known&&s.run?0x16a34a:0x000000)}
+  p.lampMat.color.setHex(lamp);
+  if(p.leds){p.leds.gm.emissive.setHex(s.known&&s.run&&!s.trip?0x16a34a:0x000000);p.leds.rm.emissive.setHex(s.known&&s.trip?0xdc2626:0x000000)}
+  window._drawStatus(p.label,NAMES[k],txt,tc);
+}
+
+/* =================== UI + DATA =================== */
+function pillStatus(s){if(!s.known)return'<span class="pill na">-</span>';return s.run?'<span class="pill run">RUN</span>':'<span class="pill stop">STOP</span>'}
+function pillSys(s){if(!s.known)return'<span class="pill na">-</span>';return s.trip?'<span class="pill trip">TRIP</span>':'<span class="pill aman">AMAN</span>'}
+function renderList(){$("#plist").innerHTML=KEYS.map(k=>`<div class="row" data-k="${k}"><span>${NAMES[k]}</span><span>${pillStatus(state[k])}${pillSys(state[k])}</span></div>`).join("");
+  document.querySelectorAll("#plist .row").forEach(r=>r.onclick=()=>{const k=r.dataset.k,p=pumps[k];if(p){flyTo({t:[p.focus.x,1.2,p.focus.z],r:8,az:.4,pol:1.0});select(k)}})}
+function setConn(c,t){$("#demobar").style.display=c==="demo"?"block":"none";$("#cdot").className="dot "+({on:"on",err:"err",demo:"demo"}[c]||"");$("#ctext").textContent=t}
+function apply(list){list.forEach(p=>{if(!state[p.k])return;state[p.k]={run:+p.run?1:0,trip:+p.trip?1:0,known:true}});refreshAll()}
+function unknownAll(){KEYS.forEach(k=>state[k].known=false);refreshAll()}
+function refreshAll(){KEYS.forEach(applyVisual);renderList();refreshInfo()}
+function demoTick(){KEYS.forEach(k=>{const s=state[k];let run=s.known?s.run:(k!=="SUM4"&&k!=="DIS2"&&k!=="SEC2"?1:0),trip=s.known?s.trip:0;
+  if(Math.random()<.01)trip=trip?0:1;if(trip)run=0;else if(Math.random()<.02)run=run?0:1;s.run=run;s.trip=trip;s.known=true});
+  refreshAll();setConn("demo","Mode DEMO")}
+async function getJson(ip){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),2500);
+  try{const r=await fetch("http://"+ip+"/data",{signal:ctl.signal,cache:"no-store"});return await r.json()}finally{clearTimeout(to)}}
+async function liveTick(){
+  const devs=[{id:"utl",ip:cfg.ip,keys:UTL_KEYS},{id:"wwt",ip:cfg.ipWwt,keys:WWT_KEYS}],res={};
+  await Promise.all(devs.map(async d=>{
+    if(!d.ip){d.keys.forEach(k=>state[k].known=false);res[d.id]="none";return}
+    try{const j=await getJson(d.ip);j.pumps.forEach(p=>{if(state[p.k])state[p.k]={run:+p.run?1:0,trip:+p.trip?1:0,known:true}});res[d.id]="on"}
+    catch(e){d.keys.forEach(k=>state[k].known=false);res[d.id]="err"}}));
+  refreshAll();const lb={on:"OK",err:"offline",none:"IP kosong"},v=Object.values(res);
+  setConn(v.includes("on")&&!v.includes("err")?"on":"err","UTL: "+lb[res.utl]+" · WWT: "+lb[res.wwt]);
+}
+let timer=null;
+function start(){clearInterval(timer);
+  if(cfg.mode==="live"&&(cfg.ip||cfg.ipWwt)){liveTick();timer=setInterval(liveTick,cfg.interval*1000)}
+  else if(cfg.mode==="live"){unknownAll();setConn("err","Isi IP ESP32 (tombol ⚙ IP)")}
+  else{demoTick();timer=setInterval(demoTick,cfg.interval*1000)}}
+function syncSeg(){document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.m===cfg.mode))}
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;store.set("cfg",cfg);syncSeg();start()});
+document.querySelectorAll(".cams button").forEach(b=>b.onclick=()=>flyTo(PRESETS[b.dataset.c]));
+$("#iclose").onclick=()=>select(null);
+$("#gear").onclick=()=>{$("#s-ip").value=cfg.ip;$("#s-ipw").value=cfg.ipWwt;$("#dlg").showModal()};
+$("#s-cancel").onclick=()=>$("#dlg").close();
+$("#s-save").onclick=()=>{const cl=v=>v.trim().replace(/^https?:\/\//,"").replace(/\/.*$/,"");cfg.ip=cl($("#s-ip").value);cfg.ipWwt=cl($("#s-ipw").value);store.set("cfg",cfg);$("#dlg").close();start()};
+syncSeg();renderList();
+try{init();refreshAll();start()}catch(e){console.error(e);$("#err").style.display="grid"}
+</script>
+</body>
+</html>
